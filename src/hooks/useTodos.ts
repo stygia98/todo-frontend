@@ -6,7 +6,9 @@
 import { useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { apiFetch } from "@/lib/apiClient"
+import { getErrorMessage } from "@/lib/errorMessages"
 import { todoKey, todosKey, type TodosQueryParams } from "@/lib/queryKeys"
 import type { PageResponse } from "@/types/api"
 import type {
@@ -71,21 +73,61 @@ export function useUpdateTodo() {
   })
 }
 
-// Phase 8은 최소 구현(await → invalidate)만 한다. 낙관적 업데이트·연타 대비·애니메이션은
-// Phase 9에서 승격한다(ROADMAP Phase 8/9 경계).
-export function useToggleTodo() {
+interface ToggleTodoContext {
+  previousList: PageResponse<TodoResponse> | undefined
+  previousDetail: TodoResponse | undefined
+}
+
+/**
+ * id별로 개별 훅 인스턴스를 만들어 scope로 같은 항목의 연속 요청을 직렬화한다(CLAUDE.md 9장 방법 1).
+ * scope는 useMutation 호출 시점에 고정되는 정적 옵션이라, 페이지에서 한 번만 호출하는
+ * 구조로는 항목별 scope를 줄 수 없다 — 이 훅은 TodoItem이 자신의 id로 직접 호출해야 한다.
+ */
+export function useToggleTodo(id: number, params: TodosQueryParams) {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: ({ id, completed }: { id: number; completed: boolean }) => {
+  return useMutation<TodoResponse, unknown, boolean, ToggleTodoContext>({
+    scope: { id: `todo-toggle-${id}` },
+    mutationFn: (completed: boolean) => {
       const body: TodoToggleRequest = { completed }
       return apiFetch<TodoResponse>(`/api/v1/todos/${id}/toggle`, {
         method: "PATCH",
         body: JSON.stringify(body),
       })
     },
-    onSuccess: (data) => {
-      queryClient.setQueryData(todoKey(data.id), data)
+    onMutate: async (completed: boolean) => {
+      await queryClient.cancelQueries({ queryKey: todosKey(params) })
+      await queryClient.cancelQueries({ queryKey: todoKey(id) })
+      const previousList = queryClient.getQueryData<PageResponse<TodoResponse>>(
+        todosKey(params)
+      )
+      const previousDetail = queryClient.getQueryData<TodoResponse>(todoKey(id))
+      if (previousList) {
+        queryClient.setQueryData<PageResponse<TodoResponse>>(todosKey(params), {
+          ...previousList,
+          content: previousList.content.map((todo) =>
+            todo.id === id ? { ...todo, completed } : todo
+          ),
+        })
+      }
+      if (previousDetail) {
+        queryClient.setQueryData<TodoResponse>(todoKey(id), {
+          ...previousDetail,
+          completed,
+        })
+      }
+      return { previousList, previousDetail }
+    },
+    onError: (error, _completed, context) => {
+      if (context?.previousList) {
+        queryClient.setQueryData(todosKey(params), context.previousList)
+      }
+      if (context?.previousDetail) {
+        queryClient.setQueryData(todoKey(id), context.previousDetail)
+      }
+      toast.error(getErrorMessage(error))
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["todos"] })
     },
   })
@@ -124,10 +166,11 @@ export function useDeleteTodo(params: TodosQueryParams) {
       }
       return { previous }
     },
-    onError: (_error, _id, context) => {
+    onError: (error, _id, context) => {
       if (context?.previous) {
         queryClient.setQueryData(todosKey(params), context.previous)
       }
+      toast.error(getErrorMessage(error))
     },
     onSuccess: () => {
       const current = queryClient.getQueryData<PageResponse<TodoResponse>>(

@@ -5,6 +5,9 @@
 import Link from "next/link"
 import { format } from "date-fns"
 import { Trash2 } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
+import { useToggleTodo } from "@/hooks/useTodos"
+import type { TodosQueryParams } from "@/lib/queryKeys"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -12,9 +15,8 @@ import type { Priority, TodoResponse } from "@/types/todo"
 
 interface TodoItemProps {
   todo: TodoResponse
-  onToggle: (completed: boolean) => void
+  params: TodosQueryParams
   onDelete: () => void
-  isToggling?: boolean
   isDeleting?: boolean
 }
 
@@ -33,11 +35,13 @@ const PRIORITY_CLASS: Record<Priority, string> = {
 
 export function TodoItem({
   todo,
-  onToggle,
+  params,
   onDelete,
-  isToggling,
   isDeleting,
 }: TodoItemProps) {
+  const toggle = useToggleTodo(todo.id, params)
+  const reduced = useReducedMotion()
+
   return (
     <div
       className={cn(
@@ -45,12 +49,21 @@ export function TodoItem({
         isDeleting && "opacity-50"
       )}
     >
-      <Checkbox
-        checked={todo.completed}
-        onCheckedChange={(checked) => onToggle(checked === true)}
-        disabled={isToggling || isDeleting}
-        aria-label={todo.completed ? "완료 취소" : "완료 처리"}
-      />
+      {/* spring은 2개 keyframe만 지원해([1,1.15,1] 불가) key를 completed로 바꿔 매 토글마다
+          1.15 → 1로 튕기는 리마운트 방식을 쓴다. reduced면 initial을 꺼서 애니메이션 없이 즉시 렌더. */}
+      <motion.div
+        key={`${todo.id}-${todo.completed}`}
+        initial={reduced ? false : { scale: 1.15 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", duration: 0.2 }}
+      >
+        <Checkbox
+          checked={todo.completed}
+          onCheckedChange={(checked) => toggle.mutate(checked === true)}
+          disabled={toggle.isPending || isDeleting}
+          aria-label={todo.completed ? "완료 취소" : "완료 처리"}
+        />
+      </motion.div>
       <Link href={`/todos/${todo.id}`} className="flex min-w-0 flex-1 items-center gap-3">
         <span
           className={cn(
