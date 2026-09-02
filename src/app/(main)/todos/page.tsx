@@ -7,7 +7,7 @@ import { Suspense, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Plus } from "lucide-react"
-import { useDeleteTodo, useTodos, useToggleTodo, useUpdateTodosQuery } from "@/hooks/useTodos"
+import { useDeleteTodo, useTodos, useUpdateTodosQuery } from "@/hooks/useTodos"
 import { getErrorMessage } from "@/lib/errorMessages"
 import type { TodosQueryParams } from "@/lib/queryKeys"
 import { Button } from "@/components/ui/button"
@@ -40,7 +40,6 @@ function TodosPageInner() {
 
   const params = parseParams(searchParams)
   const { data, isPending, isError, error, refetch } = useTodos(params)
-  const toggleMutation = useToggleTodo()
   const deleteMutation = useDeleteTodo(params)
 
   // 검색 input의 표시값은 URL(params.keyword)에서 직접 읽지 않고 로컬 상태로 둔다.
@@ -57,10 +56,6 @@ function TodosPageInner() {
       setKeywordInput(urlKeyword)
     }
   }, [params.keyword])
-
-  function handleToggle(id: number, completed: boolean) {
-    void toggleMutation.mutateAsync({ id, completed })
-  }
 
   function handleDelete(id: number) {
     void deleteMutation.mutateAsync(id)
@@ -149,9 +144,8 @@ function TodosPageInner() {
       {filterSection}
       <TodoList
         todos={data.content}
-        onToggle={handleToggle}
+        params={params}
         onDelete={handleDelete}
-        togglingId={toggleMutation.isPending ? toggleMutation.variables?.id : null}
         deletingId={deleteMutation.isPending ? deleteMutation.variables : null}
       />
       <Pagination
