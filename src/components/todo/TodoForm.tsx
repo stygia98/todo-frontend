@@ -154,9 +154,9 @@ export function TodoForm({
 
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex flex-1 flex-col gap-2">
-          <Label>우선순위</Label>
+          <Label htmlFor="priority">우선순위</Label>
           <Select value={priority} onValueChange={(value) => setPriority(value as Priority)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="priority" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -170,10 +170,11 @@ export function TodoForm({
         </div>
 
         <div className="flex flex-1 flex-col gap-2">
-          <Label>마감일</Label>
+          <Label htmlFor="dueDate">마감일</Label>
           <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
             <PopoverTrigger asChild>
               <Button
+                id="dueDate"
                 type="button"
                 variant="outline"
                 className={cn(
@@ -213,8 +214,12 @@ export function TodoForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label>내용</Label>
-        <TodoEditor content={initialTodo?.content ?? ""} onChange={handleContentChange} />
+        <Label htmlFor="content">내용</Label>
+        <TodoEditor
+          editorId="content"
+          content={initialTodo?.content ?? ""}
+          onChange={handleContentChange}
+        />
       </div>
 
       <div className="flex items-center justify-between gap-3">
