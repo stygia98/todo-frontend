@@ -28,9 +28,11 @@ interface TodoEditorProps {
   content: string
   onChange: (html: string) => void
   editable?: boolean
+  /** 상위 <Label htmlFor>와 연결하기 위해 편집 가능한 DOM(ProseMirror)에 부여하는 id */
+  editorId?: string
 }
 
-export function TodoEditor({ content, onChange, editable = true }: TodoEditorProps) {
+export function TodoEditor({ content, onChange, editable = true, editorId }: TodoEditorProps) {
   const [linkInputOpen, setLinkInputOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState("")
 
@@ -57,6 +59,7 @@ export function TodoEditor({ content, onChange, editable = true }: TodoEditorPro
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
+        ...(editorId ? { id: editorId } : {}),
         class:
           "min-h-[200px] px-3 py-2 text-sm focus:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
       },
