@@ -1,8 +1,8 @@
 "use client"
 
-// 본문 리치 텍스트 에디터. 툴바 10종(굵게/기울임/H2/H3/불릿목록/번호목록/링크/인라인코드/코드블록/인용)만
+// 본문 리치 텍스트 에디터. 툴바 7종(굵게/기울임/불릿목록/번호목록/링크/인라인코드/코드블록)만
 // 허용하고, StarterKit의 마크다운 입력 규칙 중 화이트리스트 밖 태그를 만드는 것들은 꺼둔다
-// (strike/horizontalRule/underline — CLAUDE.md 8장). Link는 v3 StarterKit 내장을 그대로 쓴다.
+// (heading/blockquote/strike/horizontalRule/underline — CLAUDE.md 8장). Link는 v3 StarterKit 내장을 그대로 쓴다.
 
 import { useEffect, useState } from "react"
 import { EditorContent, useEditor } from "@tiptap/react"
@@ -10,13 +10,10 @@ import StarterKit from "@tiptap/starter-kit"
 import {
   Bold,
   Code,
-  Heading2,
-  Heading3,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
-  Quote,
   SquareCode,
 } from "lucide-react"
 import { sanitizeHtml } from "@/lib/sanitize"
@@ -42,7 +39,8 @@ export function TodoEditor({ content, onChange, editable = true, editorId }: Tod
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({
-        heading: { levels: [2, 3] }, // h1, h4~h6 차단
+        heading: false, // 제목 전체 차단 — H2·H3 서식 제거
+        blockquote: false, // <blockquote> 차단 — 인용 서식 제거
         strike: false, // <s> 차단
         horizontalRule: false, // <hr> 차단
         underline: false, // <u> 차단 — Ctrl+U까지 함께 꺼진다
@@ -61,7 +59,7 @@ export function TodoEditor({ content, onChange, editable = true, editorId }: Tod
       attributes: {
         ...(editorId ? { id: editorId } : {}),
         class:
-          "min-h-[200px] px-3 py-2 text-sm focus:outline-none [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+          "min-h-[200px] px-3 py-2 text-sm focus:outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
       },
     },
   })
@@ -115,20 +113,6 @@ export function TodoEditor({ content, onChange, editable = true, editorId }: Tod
             <Italic />
           </ToolbarButton>
           <ToolbarButton
-            label="제목 2"
-            active={editor.isActive("heading", { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          >
-            <Heading2 />
-          </ToolbarButton>
-          <ToolbarButton
-            label="제목 3"
-            active={editor.isActive("heading", { level: 3 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          >
-            <Heading3 />
-          </ToolbarButton>
-          <ToolbarButton
             label="불릿 목록"
             active={editor.isActive("bulletList")}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -158,13 +142,6 @@ export function TodoEditor({ content, onChange, editable = true, editorId }: Tod
             onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           >
             <SquareCode />
-          </ToolbarButton>
-          <ToolbarButton
-            label="인용"
-            active={editor.isActive("blockquote")}
-            onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          >
-            <Quote />
           </ToolbarButton>
         </div>
       )}

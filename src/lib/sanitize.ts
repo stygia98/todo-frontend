@@ -3,21 +3,7 @@ import DOMPurify from "dompurify"
 // 백엔드 HtmlSanitizer(Jsoup Safelist)와 완전히 동일한 태그·속성 집합이어야 한다(CLAUDE.md 6장).
 // target·rel을 빠뜨리면 서버가 강제 주입한 rel="noopener noreferrer"가 렌더 단계에서 지워져
 // tabnabbing 방어가 무효화된다.
-const ALLOWED_TAGS = [
-  "p",
-  "br",
-  "strong",
-  "em",
-  "h2",
-  "h3",
-  "ul",
-  "ol",
-  "li",
-  "a",
-  "code",
-  "pre",
-  "blockquote",
-]
+const ALLOWED_TAGS = ["p", "br", "strong", "em", "ul", "ol", "li", "a", "code", "pre"]
 
 const ALLOWED_ATTR = ["href", "target", "rel"]
 
