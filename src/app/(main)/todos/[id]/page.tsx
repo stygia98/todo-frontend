@@ -7,6 +7,7 @@
 import { useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { useDeleteTodo, useUpdateTodo } from "@/hooks/useTodos"
 import { useLeaveConfirm } from "@/hooks/useLeaveConfirm"
 import { ApiRequestError, apiFetch } from "@/lib/apiClient"
@@ -41,6 +42,8 @@ export default function TodoDetailPage() {
     setSubmitError(null)
     try {
       await updateTodo.mutateAsync({ id, body: payload })
+      toast.success("할 일이 수정되었습니다.")
+      router.push("/todos")
       return true
     } catch (err) {
       setSubmitError(getErrorMessage(err))
