@@ -4,11 +4,12 @@
 // onDelete 유무로 삭제 버튼 노출을 결정한다. 완료 체크박스는 절대 두지 않는다 —
 // 완료 상태는 목록 화면(토글)에서만 바꾼다(CLAUDE.md 5장 PUT/toggle 역할 분리).
 
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { format } from "date-fns"
 import { CalendarIcon } from "lucide-react"
 import { TodoEditor } from "@/components/todo/TodoEditor"
 import { FormSkeleton } from "@/components/todo/FormSkeleton"
+import { injectViewUrls, toCanonicalHtml } from "@/lib/attachmentHtml"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -66,6 +67,9 @@ export function TodoForm({
   const [content, setContent] = useState(initialTodo?.content ?? "")
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [touched, setTouched] = useState(false)
+  // 이미지 업로드가 하나라도 진행 중이면 true. 업로드가 끝나기 전 저장되면 본문에
+  // attachmentId가 아직 반영되지 않았거나 임시 blob src가 남을 수 있어 저장을 막는다.
+  const [uploading, setUploading] = useState(false)
   // 저장 성공 시 아래에서 ref만 갱신하는데, ref 변경은 리렌더를 유발하지 않는다.
   // dirty(및 onDirtyChange)가 그 즉시 재계산되도록 강제로 한 번 리렌더시킨다.
   const [, forceRerender] = useState(0)
@@ -75,11 +79,21 @@ export function TodoForm({
   // Tiptap이 HTML을 정규화하면서 아무것도 안 고쳐도 dirty로 오판한다(CLAUDE.md 3장).
   const initialContentRef = useRef<string | null>(null)
   function handleContentChange(html: string) {
+    // 정본으로 되돌린 뒤 기준선·현재값 양쪽에 동일하게 적용한다 — 그러지 않으면 서버가
+    // 내려준 만료 가능한 viewUrl이 src로 재주입될 때마다(같은 첨부라도 재발급 토큰이 다르면)
+    // 아무것도 편집하지 않아도 dirty로 오판한다.
+    const canonical = toCanonicalHtml(html)
     if (initialContentRef.current === null) {
-      initialContentRef.current = html
+      initialContentRef.current = canonical
     }
-    setContent(html)
+    setContent(canonical)
   }
+
+  // id → viewUrl 매핑. TodoEditor에 넘기는 초기 content에 표시용 src를 주입할 때만 쓴다.
+  const attachmentUrlMap = useMemo(
+    () => new Map((initialTodo?.attachments ?? []).map((a) => [a.id, a.viewUrl])),
+    [initialTodo]
+  )
 
   // title/priority/dueDate의 dirty 기준선도 ref로 둔다. initialTodo prop에서 매 렌더 다시
   // 계산하면, 저장 성공 후 상위가 새 initialTodo를 내려줘도 그 타이밍에 의존하게 되고
@@ -217,8 +231,9 @@ export function TodoForm({
         <Label htmlFor="content">내용</Label>
         <TodoEditor
           editorId="content"
-          content={initialTodo?.content ?? ""}
+          content={injectViewUrls(initialTodo?.content ?? "", attachmentUrlMap)}
           onChange={handleContentChange}
+          onUploadingChange={setUploading}
         />
       </div>
 
@@ -233,8 +248,12 @@ export function TodoForm({
             삭제
           </Button>
         )}
-        <Button type="submit" disabled={!isTitleValid || isSubmitting} className="ml-auto">
-          {isSubmitting ? "저장 중..." : "저장"}
+        <Button
+          type="submit"
+          disabled={!isTitleValid || isSubmitting || uploading}
+          className="ml-auto"
+        >
+          {isSubmitting ? "저장 중..." : uploading ? "이미지 업로드 중..." : "저장"}
         </Button>
       </div>
     </form>

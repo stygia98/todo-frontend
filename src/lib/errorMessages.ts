@@ -34,6 +34,14 @@ export function getErrorMessage(
         return "이미 사용 중인 이메일입니다."
       case "TODO_NOT_FOUND":
         return "할 일을 찾을 수 없습니다."
+      case "ATTACHMENT_NOT_FOUND":
+      case "ATTACHMENT_ALREADY_UPLOADED":
+      case "FILE_TOO_LARGE":
+      case "UNSUPPORTED_FILE_TYPE":
+        // 서버가 이미 화면에 바로 쓸 수 있는 한국어 메시지를 message에 담아 보낸다
+        // (예: FILE_TOO_LARGE → "파일 크기가 너무 큽니다. (최대 5MB)", ErrorCode.java 참조).
+        // 용량 제한 등 값이 바뀌어도 프론트 문구를 따로 갱신할 필요가 없다.
+        return error.message
       case "INTERNAL_ERROR":
       default:
         return FALLBACK_MESSAGE
