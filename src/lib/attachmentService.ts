@@ -36,10 +36,18 @@ export function presignAttachment(file: File): Promise<AttachmentPresignResponse
  * 직접 실어 보낸다.
  */
 export async function uploadToUrl(uploadUrl: string, file: File, contentType: string): Promise<void> {
-  const token = getStoredToken()
   const headers = new Headers({ "Content-Type": contentType })
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`)
+
+  // Authorization 헤더는 로컬 업로드(백엔드 자체 엔드포인트)일 때만 붙인다. S3 presigned URL은
+  // 쿼리스트링의 서명 자체가 인증 수단이라, Authorization 헤더를 함께 보내면 S3가 "두 인증
+  // 방식을 동시에 쓸 수 없다"(400 InvalidArgument: Only one auth mechanism allowed)며 거부한다.
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
+  const isLocalUpload = apiBaseUrl !== undefined && uploadUrl.startsWith(apiBaseUrl)
+  if (isLocalUpload) {
+    const token = getStoredToken()
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`)
+    }
   }
 
   let response: Response
